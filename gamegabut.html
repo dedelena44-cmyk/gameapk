@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gapura Game Lucu</title>
+    <!-- Memuat Tailwind CSS untuk styling yang cepat dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat font 'Fredoka' dari Google Fonts yang terlihat bulat dan lucu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Menggunakan font Fredoka sebagai font utama */
+        body {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Ini adalah CSS untuk latar belakang yang bergerak (bergerak sana-sini).
+          Kita membuat gradient besar dan menganimasikan posisinya.
+        */
+        body.animated-bg {
+            background: linear-gradient(-45deg, #fecaca, #fef08a, #bfdbfe, #c4b5fd);
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* Style untuk "lubang" pada game Klik si Hantu */
+        .mole-hole {
+            width: 80px;
+            height: 80px;
+            background-color: #a3e635; /* Hijau limau */
+            border: 4px solid #65a30d;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: inset 0 6px 10px rgba(0,0,0,0.2);
+        }
+        
+        .mole-hole.active {
+            background-color: #d9f99d;
+        }
+
+        /* Style untuk tombol pilihan warna */
+        .color-box {
+            width: 100px;
+            height: 100px;
+            border-radius: 1.5rem; /* rounded-3xl */
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .color-box:hover {
+            transform: scale(1.1);
+        }
+
+        /* --- CSS UNTUK GAME KURA-KURA --- */
+        .game-world {
+            background: linear-gradient(#bfdbfe, #fde68a); /* Langit gradasi */
+            border-bottom: 10px solid #84cc16; /* Tanah hijau */
+            overflow: hidden;
+        }
+
+        #turtle-5 {
+            transition: transform 0.3s ease-out;
+        }
+
+        /* Animasi lompat */
+        #turtle-5.jump {
+            transform: translateY(-80px);
+        }
+        
+        #obstacle-5 {
+            /* Animasi bergerak dari kanan ke kiri */
+            animation: moveObstacle 2s linear infinite;
+        }
+
+        /* Kita hentikan animasi saat game over */
+        .game-over #obstacle-5 {
+            animation-play-state: paused;
+        }
+
+        @keyframes moveObstacle {
+            0% {
+                transform: translateX(300px);
+            }
+            100% {
+                transform: translateX(-100px);
+            }
+        }
+
+        /* --- CSS UNTUK GAME ROKET (BARU) --- */
+        .launch-pad {
+            height: 250px;
+            background-color: #d1d5db; /* gray-300 */
+            border: 4px solid #6b7280; /* gray-500 */
+        }
+        .target-zone {
+            height: 50px; /* Target 50px */
+            background-color: #22c55e; /* green-500 */
+            top: 25%; /* Posisi target */
+        }
+        .rocket-indicator {
+            height: 10px;
+            background-color: #ef4444; /* red-500 */
+            width: 100%;
+            position: absolute;
+            top: 0;
+            animation: moveIndicator 2s ease-in-out infinite alternate;
+        }
+        @keyframes moveIndicator {
+            0% { top: 0; }
+            100% { top: 96%; } /* 250px - 10px = 240px */
+        }
+        .game-over .rocket-indicator {
+             animation-play-state: paused;
+        }
+
+        /* --- CSS UNTUK GAME POLA (BARU) --- */
+        .pattern-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            opacity: 0.6;
+            cursor: pointer;
+            transition: opacity 0.1s;
+        }
+        .pattern-button.active {
+            opacity: 1;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px 5px rgba(255, 255, 255, 0.7);
+        }
+
+        /* --- CSS UNTUK GAME BURGER (BARU) --- */
+        .catch-world {
+            height: 350px;
+            background: linear-gradient(#87ceeb, #f0f9ff);
+            overflow: hidden;
+        }
+        .falling-item {
+            font-size: 2.5rem; /* 40px */
+            position: absolute;
+            top: -40px; /* Mulai di atas layar */
+            animation: fall 3s linear;
+            user-select: none;
+        }
+        @keyframes fall {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(400px); } /* Jatuh ke bawah layar */
+        }
+        .catcher {
+            font-size: 3rem; /* 48px */
+            position: absolute;
+            bottom: 5px;
+            user-select: none;
+            transition: left 0.05s linear;
+        }
+    </style>
+</head>
+<body class="animated-bg h-screen w-full overflow-hidden text-gray-800">
+
+    <!-- 1. TAMPILAN UTAMA (ARCADE) -->
+    <div id="arcade-view" class="container mx-auto p-6 text-center">
+        <h1 class="text-5xl md:text-7xl font-bold text-white mb-8" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">
+            Gapura Game Lucu 🎮
+        </h1>
+
+        <!-- Grid untuk pilihan game -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            
+            <!-- Game 1: Klik si Hantu (Bisa dimainkan) -->
+            <div onclick="playGame('game-1')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">👻</div>
+                <h3 class="text-xl font-semibold text-gray-700">Klik si Hantu</h3>
+            </div>
+            
+            <!-- Game 2: Tebak Warna (Bisa dimainkan) -->
+            <div onclick="playGame('game-2')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">🎨</div>
+                <h3 class="text-xl font-semibold text-gray-700">Tebak Warna</h3>
+            </div>
+
+            <!-- Game 3: Luncur Roket (BISA DIMAINKAN) -->
+            <div onclick="playGame('game-3')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">🚀</div>
+                <h3 class="text-xl font-semibold text-gray-700">Luncur Roket</h3>
+            </div>
+
+            <!-- Game 4: Ingat Pola (BISA DIMAINKAN) -->
+            <div onclick="playGame('game-4')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">🧩</div>
+                <h3 class="text-xl font-semibold text-gray-700">Ingat Pola</h3>
+            </div>
+            
+            <!-- Game 5: Lari Kura-Kura (BISA DIMAINKAN) -->
+            <div onclick="playGame('game-5')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">🐢</div>
+                <h3 class="text-xl font-semibold text-gray-700">Lari Kura-Kura</h3>
+            </div>
+
+            <!-- Game 6: Tangkap Burger (BISA DIMAINKAN) -->
+            <div onclick="playGame('game-6')" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg p-4 text-center cursor-pointer transform transition hover:scale-110 hover:shadow-xl">
+                <div class="text-7xl mb-3">🍔</div>
+                <h3 class="text-xl font-semibold text-gray-700">Tangkap Burger</h3>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 2. TAMPILAN GAME (MODAL) -->
+    <!-- Awalnya disembunyikan (hidden) -->
+    <div id="game-view" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4">
+        
+        <!-- Jendela Gamenya -->
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl relative overflow-hidden">
+            
+            <!-- Tombol Keluar (Dibuat sedikit lebih kecil agar tidak mengganggu) -->
+            <button onclick="showArcade()" class="absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full text-lg font-bold shadow-lg border-2 border-white hover:bg-red-600 z-30">&times;</button>
+            
+            <!-- Konten Game (Akan diisi oleh JavaScript) -->
+            <div id="game-content" class="p-6">
+                <!-- Konten game akan dimuat di sini -->
+            </div>
+
+            <!-- TAMPILAN GAME OVER (BARU) -->
+            <!-- Awalnya disembunyikan, akan muncul di atas game-content -->
+            <div id="game-over-view" class="hidden absolute inset-0 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-20">
+                <div id="game-over-message" class="text-5xl font-bold text-red-600 mb-4">Game Over!</div>
+                <div class="text-2xl text-gray-700 mb-8">Skor Akhir: <span id="final-score" class="font-bold text-black">0</span></div>
+                <div class="flex gap-4">
+                    <button onclick="restartCurrentGame()" class="px-6 py-3 bg-blue-500 text-white text-xl font-semibold rounded-lg shadow-md hover:bg-blue-600 transition">
+                        Coba Lagi
+                    </button>
+                    <button onclick="showArcade()" class="px-6 py-3 bg-gray-500 text-white text-xl font-semibold rounded-lg shadow-md hover:bg-gray-600 transition">
+                        Kembali
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Mengambil elemen-elemen penting
+        const arcadeView = document.getElementById('arcade-view');
+        const gameView = document.getElementById('game-view');
+        const gameContent = document.getElementById('game-content');
+        const gameOverView = document.getElementById('game-over-view'); // Elemen game over
+        
+        // Variabel untuk menyimpan interval game (agar bisa dihentikan)
+        let gameActiveInterval = null;
+        let score = 0;
+        let misses = 0; // Untuk game hantu & burger
+        let gameActive = false; // Status game sedang berjalan
+        let currentGameId = null; // ID game yang sedang dimainkan
+
+        // Helper function untuk delay
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Fungsi untuk menampilkan halaman utama (arcade)
+        function showArcade() {
+            gameView.classList.add('hidden');
+            gameOverView.classList.add('hidden'); // Sembunyikan game over juga
+            arcadeView.classList.remove('hidden');
+            gameActive = false; // Set game tidak aktif
+            
+            // Hapus event listener keyboard global agar tidak bentrok
+            document.onkeydown = null;
+
+            // Menghentikan interval game apapun yang sedang berjalan
+            if (gameActiveInterval) {
+                clearInterval(gameActiveInterval);
+                gameActiveInterval = null;
+            }
+        }
+
+        // Fungsi untuk memulai game
+        function playGame(gameId) {
+            arcadeView.classList.add('hidden');
+            gameView.classList.remove('hidden');
+            gameOverView.classList.add('hidden'); // Pastikan game over tersembunyi
+            gameContent.classList.remove('game-over'); // Hapus class game-over (untuk game 5)
+
+            score = 0; // Reset skor
+            misses = 0; // Reset kesempatan
+            gameActive = true; // Set game aktif
+            currentGameId = gameId; // Simpan ID game
+
+            // Memilih game yang akan dimainkan
+            switch (gameId) {
+                case 'game-1':
+                    loadGame1();
+                    break;
+                case 'game-2':
+                    loadGame2();
+                    break;
+                case 'game-3':
+                    loadGame3();
+                    break;
+                case 'game-4':
+                    loadGame4();
+                    break;
+                case 'game-5':
+                    loadGame5();
+                    break;
+                case 'game-6':
+                    loadGame6();
+                    break;
+                default:
+                    // Seharusnya tidak terjadi, tapi untuk jaga-jaga
+                    loadComingSoon(gameId);
+                    break;
+            }
+        }
+
+        // --- FUNGSI GAME OVER (BARU) ---
+        function showGameOver(message) {
+            gameActive = false;
+            if (gameActiveInterval) {
+                clearInterval(gameActiveInterval);
+                gameActiveInterval = null;
+            }
+            
+            // Hapus event listener keyboard global
+            document.onkeydown = null;
+            
+            // Terapkan class game-over (untuk game 3 & 5)
+            gameContent.classList.add('game-over');
+
+            // Tampilkan layar game over
+            document.getElementById('game-over-message').textContent = message;
+            document.getElementById('final-score').textContent = score;
+            gameOverView.classList.remove('hidden');
+        }
+
+        // --- FUNGSI RESTART (BARU) ---
+        function restartCurrentGame() {
+            if (currentGameId) {
+                playGame(currentGameId); // Mulai lagi game yang sama
+            }
+        }
+
+
+        // --- GAME 1: KLIK SI HANTU (DIPERBARUI) ---
+        function loadGame1() {
+            misses = 0;
+            let hantuClicked = true; // Lacak apakah hantu terakhir diklik
+
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-4">Klik si Hantu! 👻</h2>
+                <div class="flex justify-around text-2xl text-center mb-4">
+                    <div>Skor: <span id="score" class="font-bold">0</span></div>
+                    <div>Kesempatan: <span id="misses-display" class="font-bold text-red-500">3</span></div>
+                </div>
+                <div id="game-mole-area" class="grid grid-cols-3 gap-4 justify-items-center max-w-xs mx-auto">
+                    <!-- 9 lubang akan dibuat di sini -->
+                </div>
+            `;
+            
+            const gameArea = document.getElementById('game-mole-area');
+            const scoreDisplay = document.getElementById('score');
+            const missesDisplay = document.getElementById('misses-display');
+            let holes = [];
+
+            // Membuat 9 lubang
+            for (let i = 0; i < 9; i++) {
+                let hole = document.createElement('div');
+                hole.className = 'mole-hole';
+                hole.id = 'hole-' + i;
+                gameArea.appendChild(hole);
+                holes.push(hole);
+            }
+
+            // Memulai interval game
+            gameActiveInterval = setInterval(() => {
+                if (!gameActive) return; // Hentikan jika game over
+
+                // 1. Cek apakah hantu sebelumnya lolos
+                if (!hantuClicked) {
+                    misses++;
+                    missesDisplay.textContent = 3 - misses;
+                    if (misses >= 3) {
+                        showGameOver("Kesempatan Habis! 😭");
+                        return;
+                    }
+                }
+                
+                hantuClicked = false; // Reset status klik untuk hantu baru
+
+                // 2. Bersihkan semua hantu
+                holes.forEach(hole => {
+                    hole.innerHTML = '';
+                    hole.classList.remove('active');
+                    hole.onclick = null; // Hapus klik
+                });
+                
+                // 3. Munculkan hantu di lubang acak
+                let randomHoleIndex = Math.floor(Math.random() * 9);
+                let activeHole = holes[randomHoleIndex];
+                activeHole.innerHTML = '👻';
+                activeHole.classList.add('active');
+                
+                // 4. Tambahkan event klik untuk menambah skor
+                activeHole.onclick = () => {
+                    if (!gameActive) return;
+                    hantuClicked = true; // Tandai hantu sudah diklik
+                    score++;
+                    scoreDisplay.textContent = score;
+                    activeHole.innerHTML = '💥'; // Efek kena
+                    activeHole.onclick = null; // Tidak bisa diklik lagi
+                };
+
+            }, 3000); // PERUBAHAN: dari 900ms ke 3000ms
+        }
+
+        // --- GAME 2: TEBAK WARNA (DIPERBARUI) ---
+        const colors = [
+            { name: 'MERAH', hex: 'bg-red-500' },
+            { name: 'BIRU', hex: 'bg-blue-500' },
+            { name: 'HIJAU', hex: 'bg-green-500' },
+            { name: 'KUNING', hex: 'bg-yellow-400' }
+        ];
+
+        function loadGame2() {
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-2">Tebak Warnanya! 🎨</h2>
+                <div class="text-xl text-center mb-4">Skor Beruntun: <span id="score" class="font-bold">0</span></div>
+                <div class="text-center mb-6">
+                    <p class="text-lg">Klik kotak dengan warna:</p>
+                    <div id="color-name" class="text-4xl font-bold" style="color: #333;">...</div>
+                </div>
+                <div id="color-options" class="flex justify-center gap-4">
+                    <!-- Pilihan warna akan dibuat di sini -->
+                </div>
+                <div id="feedback" class="text-center text-2xl font-bold mt-4 h-8"></div>
+            `;
+            
+            nextRoundColorGame();
+        }
+        
+        function nextRoundColorGame() {
+            if (!gameActive) return; // Hentikan jika game over
+
+            const scoreDisplay = document.getElementById('score');
+            const colorNameDisplay = document.getElementById('color-name');
+            const colorOptionsContainer = document.getElementById('color-options');
+            const feedback = document.getElementById('feedback');
+            
+            feedback.innerHTML = '';
+            colorOptionsContainer.innerHTML = '';
+            
+            // Mengacak urutan warna
+            let shuffledColors = [...colors].sort(() => 0.5 - Math.random());
+            
+            // Memilih warna yang benar secara acak
+            let correctColor = shuffledColors[Math.floor(Math.random() * 4)];
+            
+            // Menampilkan nama warna (bisa jadi menipu!)
+            let randomName = colors[Math.floor(Math.random() * 4)];
+            let randomColorHex = colors[Math.floor(Math.random() * 4)].hex.replace('bg-', '').split('-')[0]; // Ambil nama warna
+            
+            colorNameDisplay.textContent = correctColor.name;
+            colorNameDisplay.style.color = randomColorHex; // Tampilkan nama dengan warna acak (mengecoh)
+
+            // Buat 4 kotak pilihan
+            shuffledColors.forEach(color => {
+                let colorBox = document.createElement('div');
+                colorBox.className = `color-box ${color.hex}`;
+                colorOptionsContainer.appendChild(colorBox);
+                
+                colorBox.onclick = () => {
+                    if (!gameActive) return; // Jangan lakukan apa-apa jika game sudah berakhir
+
+                    if (color.name === correctColor.name) {
+                        // Benar
+                        score++;
+                        scoreDisplay.textContent = score;
+                        feedback.textContent = 'BENAR! 👍';
+                        feedback.className = 'text-center text-2xl font-bold mt-4 text-green-500';
+                        // Lanjut ke ronde berikutnya setelah 0.5 detik
+                        setTimeout(nextRoundColorGame, 500);
+                    } else {
+                        // Salah
+                        feedback.textContent = 'SALAH! 👎';
+                        feedback.className = 'text-center text-2xl font-bold mt-4 text-red-500';
+                        // Panggil Game Over
+                        showGameOver("Salah Warna! 😭");
+                    }
+                };
+            });
+        }
+
+        // --- GAME 3: LUNCUR ROKET (BARU) ---
+        function loadGame3() {
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-4">Luncur Roket! 🚀</h2>
+                <div class="text-2xl text-center mb-4">Skor: <span id="score" class="font-bold">0</span></div>
+                
+                <!-- Area Game -->
+                <div class="launch-pad relative w-3/4 max-w-xs mx-auto rounded-lg overflow-hidden">
+                    <div class="target-zone absolute w-full"></div>
+                    <div class="rocket-indicator"></div>
+                </div>
+                
+                <!-- Tombol Aksi -->
+                <div class="text-center mt-6">
+                    <button id="launch-btn-3" class="px-8 py-4 bg-blue-500 text-white text-2xl font-bold rounded-xl shadow-lg hover:bg-blue-600 transition transform active:scale-95">
+                        Luncur!
+                    </button>
+                </div>
+            `;
+
+            const scoreDisplay = document.getElementById('score');
+            const launchBtn = document.getElementById('launch-btn-3');
+            const indicator = document.querySelector('.rocket-indicator');
+            const target = document.querySelector('.target-zone');
+
+            launchBtn.onclick = () => {
+                if (!gameActive) return;
+
+                // Ambil posisi saat ini
+                const indicatorPos = indicator.getBoundingClientRect();
+                const targetPos = target.getBoundingClientRect();
+
+                // Cek apakah indikator di dalam target
+                if (indicatorPos.top >= targetPos.top && indicatorPos.bottom <= targetPos.bottom) {
+                    // Berhasil!
+                    score++;
+                    scoreDisplay.textContent = score;
+                    // Beri feedback visual singkat
+                    indicator.style.backgroundColor = '#22c55e'; // green
+                    setTimeout(() => {
+                         if (gameActive) indicator.style.backgroundColor = '#ef4444'; // red
+                    }, 200);
+                } else {
+                    // Gagal!
+                    showGameOver("Gagal Luncur! 💥");
+                }
+            };
+        }
+
+        // --- GAME 4: INGAT POLA (BARU) ---
+        function loadGame4() {
+            let pattern = [];
+            let playerTurn = false;
+            let playerIndex = 0;
+            const patternColors = ['red', 'green', 'blue', 'yellow'];
+
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-4">Ingat Pola! 🧩</h2>
+                <div class="text-2xl text-center mb-4">Skor: <span id="score" class="font-bold">0</span></div>
+                <div id="feedback" class="text-center text-xl h-6 mb-4"></div>
+                
+                <!-- Area Game -->
+                <div class="grid grid-cols-2 gap-6 justify-items-center max-w-sm mx-auto">
+                    <div id="btn-red" class="pattern-button bg-red-500" data-color="red"></div>
+                    <div id="btn-green" class="pattern-button bg-green-500" data-color="green"></div>
+                    <div id="btn-blue" class="pattern-button bg-blue-500" data-color="blue"></div>
+                    <div id="btn-yellow" class="pattern-button bg-yellow-400" data-color="yellow"></div>
+                </div>
+            `;
+
+            const scoreDisplay = document.getElementById('score');
+            const feedback = document.getElementById('feedback');
+            const buttons = document.querySelectorAll('.pattern-button');
+
+            // Fungsi untuk memainkan pola
+            async function playPattern() {
+                playerTurn = false;
+                feedback.textContent = 'Perhatikan polanya...';
+                await sleep(1000); // Tunggu 1 detik
+
+                for (const color of pattern) {
+                    const button = document.getElementById(`btn-${color}`);
+                    button.classList.add('active');
+                    await sleep(400); // Durasi nyala
+                    button.classList.remove('active');
+                    await sleep(200); // Jeda antar nyala
+                }
+                
+                feedback.textContent = 'Giliranmu!';
+                playerTurn = true;
+                playerIndex = 0;
+            }
+
+            // Fungsi menambah pola baru
+            function addNewToPattern() {
+                let randomColor = patternColors[Math.floor(Math.random() * 4)];
+                pattern.push(randomColor);
+                playPattern();
+            }
+
+            // Event listener untuk tombol
+            buttons.forEach(button => {
+                button.onclick = () => {
+                    if (!gameActive || !playerTurn) return;
+
+                    const clickedColor = button.dataset.color;
+                    
+                    // Flash tombol yg diklik
+                    button.classList.add('active');
+                    setTimeout(() => button.classList.remove('active'), 150);
+
+                    if (clickedColor === pattern[playerIndex]) {
+                        // Benar
+                        playerIndex++;
+                        if (playerIndex >= pattern.length) {
+                            // Pola selesai
+                            score++;
+                            scoreDisplay.textContent = score;
+                            playerTurn = false;
+                            feedback.textContent = 'Benar! Bersiap...';
+                            setTimeout(addNewToPattern, 1000);
+                        }
+                    } else {
+                        // Salah
+                        showGameOver("Pola Salah! 🧠");
+                    }
+                };
+            });
+
+            // Mulai game
+            addNewToPattern();
+        }
+
+        // --- GAME 5: LARI KURA-KURA (DARI SEBELUMNYA) ---
+        function loadGame5() {
+            let turtleJumping = false;
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-4">Lari Kura-Kura! 🐢</h2>
+                <div class="text-2xl text-center mb-4">Skor: <span id="score" class="font-bold">0</span></div>
+                
+                <!-- Area Game -->
+                <div id="game-world-5" class="game-world relative w-full h-48 rounded-lg mx-auto">
+                    <div id="turtle-5" class="text-5xl absolute bottom-0 left-5">🐢</div>
+                    <div id="obstacle-5" class="text-5xl absolute bottom-0 -right-10">🌵</div>
+                </div>
+                
+                <!-- Tombol Aksi -->
+                <div class="text-center mt-6">
+                    <button id="jump-btn-5" class="px-8 py-4 bg-green-500 text-white text-2xl font-bold rounded-xl shadow-lg hover:bg-green-600 transition transform active:scale-95">
+                        Lompat!
+                    </button>
+                </div>
+            `;
+            
+            const scoreDisplay = document.getElementById('score');
+            const turtle = document.getElementById('turtle-5');
+            const obstacle = document.getElementById('obstacle-5');
+            const jumpBtn = document.getElementById('jump-btn-5');
+
+            // Fungsi Lompat
+            function jump() {
+                if (!gameActive || turtleJumping) return;
+                turtleJumping = true;
+                turtle.classList.add('jump');
+                setTimeout(() => {
+                    turtleJumping = false;
+                    turtle.classList.remove('jump');
+                }, 500); // Durasi lompatan (harus sesuai/mirip dengan CSS)
+            }
+
+            jumpBtn.onclick = jump;
+            // Izinkan lompat dengan spasi juga
+            document.onkeydown = (e) => {
+                if (e.code === 'Space' && gameActive && currentGameId === 'game-5') {
+                    e.preventDefault();
+                    jump();
+                }
+            };
+
+            let obstaclePassScore = false; // Lacak untuk skor
+
+            // Game Loop untuk deteksi tabrakan
+            gameActiveInterval = setInterval(() => {
+                if (!gameActive) return;
+
+                const turtleRect = turtle.getBoundingClientRect();
+                const obstacleRect = obstacle.getBoundingClientRect();
+
+                // Deteksi Tabrakan (sedikit toleransi)
+                let collision = (
+                    obstacleRect.left < turtleRect.right - 15 &&
+                    obstacleRect.right > turtleRect.left + 15 &&
+                    obstacleRect.top < turtleRect.bottom - 15
+                );
+
+                if (collision) {
+                    // Kena!
+                    showGameOver("Kena Kaktus! 😭");
+                    turtle.innerHTML = '😵'; // Ganti ikon kura-kura
+                }
+
+                // Cek untuk skor
+                // Jika bagian kanan kaktus sudah melewati bagian kiri kura-kura
+                if (obstacleRect.right < turtleRect.left) {
+                    if (!obstaclePassScore) {
+                        obstaclePassScore = true;
+                        score++;
+                        scoreDisplay.textContent = score;
+                    }
+                } else {
+                    obstaclePassScore = false; // Reset saat kaktus kembali
+                }
+
+            }, 30); // Cek tabrakan lebih sering
+        }
+
+        // --- GAME 6: TANGKAP BURGER (BARU) ---
+        function loadGame6() {
+            misses = 0;
+            const items = ['🍔', '🥬', '🍅', '🧀', '🧅'];
+            let fallingItems = []; // Menyimpan elemen yg sedang jatuh
+
+            gameContent.innerHTML = `
+                <h2 class="text-3xl font-bold text-center mb-4">Tangkap Burger! 🍔</h2>
+                <div class="flex justify-around text-2xl text-center mb-4">
+                    <div>Skor: <span id="score" class="font-bold">0</span></div>
+                    <div>Jatuh: <span id="misses-display" class="font-bold text-red-500">0 / 3</span></div>
+                </div>
+                
+                <!-- Area Game -->
+                <div id="catch-world-6" class="catch-world relative w-full rounded-lg mx-auto">
+                    <div id="catcher-6" class="catcher">🍞</div>
+                </div>
+            `;
+            
+            const scoreDisplay = document.getElementById('score');
+            const missesDisplay = document.getElementById('misses-display');
+            const world = document.getElementById('catch-world-6');
+            const catcher = document.getElementById('catcher-6');
+            const worldRect = world.getBoundingClientRect();
+
+            // Gerakkan penangkap
+            function moveCatcher(x) {
+                // Batasi pergerakan di dalam area game
+                const catcherWidth = catcher.offsetWidth;
+                let newLeft = x - worldRect.left - (catcherWidth / 2);
+                if (newLeft < 0) newLeft = 0;
+                if (newLeft > worldRect.width - catcherWidth) newLeft = worldRect.width - catcherWidth;
+                catcher.style.left = newLeft + 'px';
+            }
+
+            world.onmousemove = (e) => moveCatcher(e.clientX);
+            world.ontouchmove = (e) => {
+                e.preventDefault();
+                moveCatcher(e.touches[0].clientX);
+            };
+
+            // Game Loop
+            gameActiveInterval = setInterval(() => {
+                if (!gameActive) return;
+
+                // 1. Buat item baru secara acak
+                if (Math.random() < 0.05) { // Sesuaikan probabilitas ini
+                    const item = document.createElement('div');
+                    item.className = 'falling-item';
+                    item.textContent = items[Math.floor(Math.random() * items.length)];
+                    item.style.left = Math.random() * (worldRect.width - 40) + 'px';
+                    world.appendChild(item);
+                    fallingItems.push(item);
+                }
+
+                // 2. Gerakkan & Cek item yg jatuh
+                const catcherRect = catcher.getBoundingClientRect();
+                
+                for (let i = fallingItems.length - 1; i >= 0; i--) {
+                    const item = fallingItems[i];
+                    item.style.top = (item.offsetTop + 5) + 'px'; // Kecepatan jatuh
+                    
+                    const itemRect = item.getBoundingClientRect();
+
+                    // Cek tabrakan
+                    if (
+                        itemRect.bottom > catcherRect.top &&
+                        itemRect.left < catcherRect.right &&
+                        itemRect.right > catcherRect.left
+                    ) {
+                        // Tertangkap!
+                        score++;
+                        scoreDisplay.textContent = score;
+                        item.remove();
+                        fallingItems.splice(i, 1);
+                    } 
+                    // Cek Gagal
+                    else if (itemRect.top > worldRect.bottom) {
+                        misses++;
+                        missesDisplay.textContent = `${misses} / 3`;
+                        item.remove();
+                        fallingItems.splice(i, 1);
+                        
+                        if (misses >= 3) {
+                            showGameOver("Banyak Makanan Jatuh! 😭");
+                            return;
+                        }
+                    }
+                }
+
+            }, 50); // Kecepatan game loop
+        }
+
+
+        // --- Tampilan "Segera Hadir" (Tidak terpakai lagi tapi sbg cadangan) ---
+        function loadComingSoon(gameId) {
+            let icon = '❓';
+            let name = 'Game Baru';
+
+            // Mencari ikon dan nama dari arcade view
+            const allGames = document.querySelectorAll('#arcade-view > div > div');
+            allGames.forEach(gameCard => {
+                if (gameCard.getAttribute('onclick') === `playGame('${gameId}')`) {
+                    icon = gameCard.querySelector('.text-7xl').innerHTML;
+                    name = gameCard.querySelector('h3').innerHTML;
+                }
+            });
+
+            gameContent.innerHTML = `
+                <div class="text-center p-8">
+                    <div class="text-8xl mb-6">${icon}</div>
+                    <h2 class="text-4xl font-bold mb-4">${name}</h2>
+                    <p class="text-2xl text-gray-600">Segera Hadir!</p>
+                    <p class="text-lg text-gray-500 mt-2">Game ini sedang kami siapkan untukmu. Coba game lain dulu ya!</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
